@@ -2,8 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode follows the GrowLexi theme: data-theme="dark" on <html>
-   (the .dark class keeps working for shadcn compatibility). */
+/* GrowLexi CRM is light-only: no dark theme tokens, and color-scheme stays light
+   even when the OS is dark. The variant below is kept only so shadcn's `dark:`
+   classes compile; nothing sets .dark or data-theme="dark", so they never apply.
+   (Without it Tailwind would fall back to prefers-color-scheme.) */
 @custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
 
 /*
@@ -16,6 +18,7 @@
  */
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   --surface: #ffffff;
   --surface-warm: #f6f6f3; /* DS surface-muted: sidebar, page bands */
   --surface-sunken: #f3f3f3;
@@ -60,55 +63,8 @@
   --shadow-card-hover: 0 8px 24px 0 rgba(0, 0, 0, 0.12);
 }
 
-.dark,
-[data-theme="dark"] {
-  --surface: #121212;
-  --surface-warm: #1b1c1a;
-  --surface-sunken: #262724;
-  --surface-lime: #1d2410;
-  --ink: #f5f5f2;
-  --brand-ink: #f5f5f2;
-  --ink-body: #dcdcd6;
-  --ink-muted: #a3a39e;
-  --line: #2e2f2b;
-  --line-strong: #7a7a76;
-  --action: #a1dc28;
-  --on-action: #111111;
-  --link: #b8e85a;
-  --focus: #a1dc28;
-  --on-brand: #111111;
-  --lime: #a1dc28;
-  --on-lime: #111111;
-  --lime-tint: #22300c;
-  --lime-ink: #b8e85a;
-  --charcoal: #333333;
-  --on-charcoal: #ffffff;
-  --olive: #3d4b35;
-  --olive-tint: #232b1f;
-  --olive-ink: #c5d3b7;
-  --terracotta: #a95a33;
-  --terracotta-tint: #33221a;
-  --terracotta-ink: #f0c3a8;
-  --burgundy: #7b2d3b;
-  --burgundy-tint: #31181d;
-  --burgundy-ink: #efb9c2;
-  --navy: #1c2541;
-  --navy-tint: #1a2036;
-  --navy-ink: #b8c6ec;
-  --success: #7fd0a3;
-  --success-tint: #16261d;
-  --warning: #f2c36b;
-  --warning-tint: #2b2210;
-  --danger: #ff9a92;
-  --danger-tint: #331614;
-  --on-danger: #2b0a08;
-  --shadow-card: 0 4px 16px 0 rgba(0, 0, 0, 0.5);
-  --shadow-card-hover: 0 8px 24px 0 rgba(0, 0, 0, 0.6);
-}
-
 /* shadcn semantic variables, mapped onto the theme tokens. */
 :root,
-.dark,
 [data-theme] {
   --background: var(--surface);
   --foreground: var(--ink);

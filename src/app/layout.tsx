@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Poppins } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
@@ -19,11 +19,15 @@ export const metadata: Metadata = {
   // favicon.ico, icon.png and apple-icon.png in this folder are picked up by Next (file conventions)
 };
 
+// Light-only app: tell the browser not to apply its own dark styling.
+export const viewport: Viewport = { colorScheme: "light" };
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   return (
     <html
       lang={locale}
+      data-theme="light"
       className={`${poppins.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">

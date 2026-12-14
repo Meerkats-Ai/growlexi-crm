@@ -24,12 +24,12 @@ implementation of every pattern below. Architecture and data model:
 
 Follows the GrowLexi Design System (https://claude.ai/artifact/AXRTBFHVhoJYCAXBNTZi4K,
 values from growlexi.com): read its README before any UI change. Logo files in
-`public/brand/` (`growlexi-logo.png`; `growlexi-logo-white.png` for dark mode), icon
+`public/brand/` (`growlexi-logo.png`; `growlexi-logo-white.png` only for charcoal bands), icon
 in `src/app/icon.png` / `apple-icon.png`, all via `src/components/brand/wordmark.tsx`.
 Type: Poppins only (400 body, 500 headings, 600 buttons/labels). Colours in
 `src/app/globals.css`, copied from the system's tokens: mostly neutral, one lime.
 Primary action and active nav = charcoal `#333333` pill with a lime `#a1dc28` label
-(lime fill with near-black text in dark). Lime is never text on white (1.6:1):
+The app is light-only (no dark theme). Lime is never text on white (1.6:1):
 lime words use `lime-ink` `#4a7300`, also the link and focus colour.
 
 ## Stack and conventions
