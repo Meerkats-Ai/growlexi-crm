@@ -32,6 +32,16 @@ Primary action and active nav = charcoal `#333333` pill with a lime `#a1dc28` la
 The app is light-only (no dark theme). Lime is never text on white (1.6:1):
 lime words use `lime-ink` `#4a7300`, also the link and focus colour.
 
+## Open access (AUTH_DISABLED)
+
+The deployed GrowLexi site runs with `AUTH_DISABLED=true` (Render env): no login,
+every visitor acts as one built-in admin (`AUTH_DISABLED_EMAIL`, default
+`admin@growlexi.local`, created on first use; see `src/server/auth/dev.ts`) and
+`/login` redirects to `/`. Anyone with the URL has full admin access. To require
+login again: enable Neon Auth on the Neon project, create an admin
+(`scripts/create-admin.ts`), then delete `AUTH_DISABLED` in Render. External API
+keys (`/api/v1/external/*`) are unaffected either way.
+
 ## Stack and conventions
 
 - Next.js 16 App Router (read `node_modules/next/dist/docs/` before writing Next code,
