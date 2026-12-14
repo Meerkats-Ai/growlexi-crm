@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: growlexi-crm
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    preDeployCommand: npm run db:up
+    startCommand: npm start -- -p $PORT
+    healthCheckPath: /login
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon connection string
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: OTTER_API_BASE_URL
+        value: https://o-api.meerkats.ai/api/public/v1
+      - key: OTTER_API_KEY
+        sync: false
+      - key: OTTER_PROJECT_ID
+        sync: false
+      - key: OTTER_WEBHOOK_URL
+        sync: false
+      - key: OTTER_WEBHOOK_SECRET
+        sync: false

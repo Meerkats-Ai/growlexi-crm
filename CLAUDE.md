@@ -1,0 +1,177 @@
+@AGENTS.md
+
+# CLAUDE.md — GrowLexi CRM
+
+GrowLexi CRM is the CRM for GrowLexi, an outbound lead-generation agency (reps,
+managers, admins). Its home is the Outbound overview; it also
+owns organizations, contacts, deals, meetings (from Fathom and the calendar,
+matched to customers by attendee email), activities and tasks. It was forked from
+`mongoose-crm` (itself from `meerkats-crm`), which follows the Madequa CRM (`Meerkats-Ai/pharma`), the reference
+implementation of every pattern below. Architecture and data model:
+[docs/PLAN.md](docs/PLAN.md).
+
+## Architecture rule #1 — ownership split
+
+- **This app owns its domain**: its OWN Postgres (Neon in prod, local in dev), its
+  OWN auth (Neon Auth + `crm_session` JWT), and every domain entity. Meerkats NEVER
+  stores our entities.
+- **Meerkats.ai owns the data platform**: connector syncs, the lake (marts), the
+  metrics/semantic layer, AI agents and automations.
+- The integration is **server-to-server only**. The browser NEVER calls Meerkats;
+  every call goes through `src/server/otter/client.ts` with the project API key.
+
+## Brand
+
+Follows the GrowLexi Design System (https://claude.ai/artifact/AXRTBFHVhoJYCAXBNTZi4K,
+values from growlexi.com): read its README before any UI change. Logo files in
+`public/brand/` (`growlexi-logo.png`; `growlexi-logo-white.png` for dark mode), icon
+in `src/app/icon.png` / `apple-icon.png`, all via `src/components/brand/wordmark.tsx`.
+Type: Poppins only (400 body, 500 headings, 600 buttons/labels). Colours in
+`src/app/globals.css`, copied from the system's tokens: mostly neutral, one lime.
+Primary action and active nav = charcoal `#333333` pill with a lime `#a1dc28` label
+(lime fill with near-black text in dark). Lime is never text on white (1.6:1):
+lime words use `lime-ink` `#4a7300`, also the link and focus colour.
+
+## Stack and conventions
+
+- Next.js 16 App Router (read `node_modules/next/dist/docs/` before writing Next code,
+  see AGENTS.md), Tailwind 4, shadcn/ui, next-intl (all UI copy in `messages/en.json`),
+  zod for every input.
+- **DDL lives in node-pg-migrate** (`migrations/`, every `up` has a `down`). Drizzle
+  (`src/server/db/schema/`) is the type/query layer only. Run `npm run db:check` after
+  schema changes to catch drift. Never `drizzle-kit push`.
+- Layers: route handler (`src/app/api/v1/**`, built with `src/server/api/factory.ts`)
+  → service (`src/server/services/`) → repository/db. Role checks only via
+  `requireRole` in `src/server/auth/rbac.ts` (rep, manager, admin).
+- `process.env` is read ONLY in `src/config.ts`.
+- Checks before calling work done: `npm run typecheck`, `npm run lint`, `npm run db:check`.
+
+## Prerequisites (one-time setup)
+
+1. **A Meerkats project** for GrowLexi, created in the Meerkats dashboard. Note its id (uuid).
+2. **A project-scoped API key** (`read+write`) from Meerkats dashboard → API keys. The
+   secret (`mk_live_…`, or `mk_test_…` for dev) is shown ONCE. Enter it in
+   **Admin → Meerkats.ai integration**, never in the client bundle or git.
+3. **A webhook ingress**: in the project's `data_collector` card, create a webhook with
+   slug `crm`. Put its URL (`https://<meerkats>/webhooks/dlt/crm/<projectId>`) and
+   signing secret in **Events → Webhook settings**.
+4. **API docs**: `GET <base>/openapi.json`, interactive at `<base>/docs`. Base URL:
+   `https://o-api.meerkats.ai/api/public/v1` (local Meerkats: `http://localhost:7000/api/public/v1`).
+
+## Meerkats client
+
+`otterFetch()` in `src/server/otter/client.ts` sends two headers:
+
+```
+X-API-Key:     <secret key>
+X-Project-Id:  <project uuid>
+```
+
+Responses are `{ success, ... }` or `{ success: false, error, statusCode }`; 429 maps
+to `rate_limited`. Base URL, key and project come from `app_settings` (DB wins, env
+`OTTER_*` is the fallback), so the key rotates without a redeploy. Secrets are
+write-only in the UI: show the prefix and "set"; blank means keep.
+
+## Surface 1 — Connectors (`src/server/otter/connectors.ts`, `/connectors`)
+
+| Meerkats call | Purpose |
+|---|---|
+| `GET /connectors` | catalog + status, `mode` (oauth/apikey/config), `fields`, `needsAccount` |
+| `GET /connectors/:platform/authorize?return_url=<app>/connectors` | provider consent URL |
+| `POST /connectors/oauth/complete` `{state, code, extras?}` | BYO-OAuth completion, called by `GET /connect/callback` |
+| `POST /connectors/:platform/connect` `{credentials, label?}` | apikey/config platforms (e.g. Fathom) |
+| `GET /connectors/oauth-apps` · `PUT/DELETE /connectors/oauth-apps/:platform` | bring-your-own OAuth app |
+| `GET /connectors/ad-connections` · `POST /connectors/:platform/bind-account` | ad-account picker; binding starts the first sync |
+| `DELETE /connectors/:platform` | disconnect (synced data is kept) |
+
+Two redirect modes per platform: *managed* (Meerkats' callback, bounces back with
+`?connected=` / `?error=`) or *BYO app* (provider → our public `/connect/callback`,
+which forwards `{state, code}` server-side). Treat `state` as opaque: it is
+Meerkats-HMAC-signed, single-use, 10-min TTL and project-bound.
+
+## Surface 2 — Marts & metrics (`src/server/otter/metrics.ts`, `/analytics`)
+
+- `GET /metrics/catalog`, `POST /metrics/query` `{ metrics[], groupBy?, orderBy?, limit?, dateRange? }`
+- Presets: `GET /metrics/revenue-by-channel`, `/metrics/revenue-by-month`, `/metrics/recommendations`
+- Optional: onboard this app's Postgres as a custom source (read-only DSN) so CRM data gets marts too.
+
+## Surface 3 — Agents & chat (`src/server/otter/{chat,automations,agents,approvals}.ts`)
+
+- `GET /models`, `POST /chat/ask` `{ query, model? }` (the *Ask AI* page)
+- Authoring: `GET /automations/bindable-events` → `POST /automations/author` →
+  `POST /automations/validate-flow` → `POST /automations/flows`
+- Ops: `GET /agents`, `GET /agents/:key/automation-config|automation-logs`,
+  `POST /agents/:key/run|enable|disable`, `GET /automations/staged` +
+  `POST /automations/staged/:id/approve|reject` (approvals inbox)
+
+## Surface 4 — Events → Meerkats automations (`src/server/events/`)
+
+Automations trigger on **application events emitted by services**, never DB triggers.
+
+1. **Catalog** (`catalog.ts`): `crm.<entity>.<action>`, payload validated at emit time.
+   Current keys: `crm.organization.created`, `crm.organization.stage_changed`,
+   `crm.contact.created`, `crm.deal.created`, `crm.deal.stage_changed`,
+   `crm.meeting.ingested`, `crm.meeting.scheduled`, `crm.meeting.unmatched_attendees`,
+   `crm.activity.logged`, `crm.task.created`. Add new ones here first.
+2. **Transactional outbox** (`outbox.ts`): emit inside the same transaction as the
+   domain write. The drainer (`publisher.ts`, every 30s via `src/instrumentation.ts`,
+   or `npm run outbox:publish`) delivers with retries and logs per-event status.
+3. **Delivery**: POST to the `crm` webhook with `X-Webhook-Signature: <hex
+   HMAC-SHA256(secret, raw body)>` and `X-Webhook-Key: <secret>`. Body:
+   `{ "event_type": "<entity>.<action>", "data": { …full record…, "change_log": […] } }`.
+   Always send the full record so automations never need a read-back.
+4. Meerkats normalizes under the `crm` slug, so `crm.<entity>.<action>` shows up in
+   `GET /automations/bindable-events`.
+5. **Admin controls** on `/events`: per-event enable/disable, custom events, and
+   webhook URL + secret (rotation without redeploy).
+
+Meerkats flows call back into this app through `/api/v1/external/*` with a
+`crm_live_` key (Admin → API keys). See docs/PLAN.md §3–4.
+
+## Surface 5 — Outbound overview & Action Centre (`src/server/services/outbound.service.ts`)
+
+The agency view across clients and sending platforms (SmartLead, Instantly,
+EmailBison, HeyReach, Master Inbox). Meerkats' public API only exposes
+campaign-level metrics, so the CRM keeps its own normalised copy, pushed by one
+Meerkats flow per platform with a `crm_live_` key (scope `write`):
+
+| Endpoint | Body | Notes |
+|---|---|---|
+| `POST /api/v1/external/outbound/campaigns` | `{ platform, campaigns: [{ externalId, name, status?, client?: {domain?, name?}, daily?: [{day, sent, delivered, replies, positiveReplies}] }] }` | upserts; `client` matches an existing organization by domain, then name (never creates one); a client assigned in the CRM always wins |
+| `POST /api/v1/external/outbound/replies` | `{ platform, replies: [{ campaignExternalId, externalId, prospectEmail, receivedAt, sentiment?, isPositive?, snippet?, respondedAt? }] }` | `respondedAt` null = still awaiting |
+| `POST /api/v1/external/outbound/leads` | `{ platform, leads: [{ campaignExternalId, email, firstContactedAt? }] }` | feeds duplicate detection |
+
+Every push re-runs detection (also `POST /api/v1/outbound/actions/detect`, the
+Re-scan button). Detectors, thresholds at the top of the service:
+- **Positive reply awaiting response** (high): positive reply, no `respondedAt`, last 30 days. Auto-resolves when answered.
+- **Potential duplicate outreach** (medium): same email in 2+ campaigns within 30 days. Auto-resolves when it no longer is.
+- **Campaign performance decline** (medium ≥60% drop, else low): reply rate this 7 days ≤ 60% of the previous 7, both ≥100 delivered.
+
+Items are idempotent per `dedupe_key`; re-detection never reopens one a person
+resolved or dismissed. Each new item emits `crm.action_item.created`.
+"Investigate" opens `/action-centre/[id]`, which sends the item's context to
+Meerkats `chat/ask` and stores the answer on the item. Pages: `/outbound`,
+`/action-centre`. Demo data for LOCAL dev: `npm run db:seed:outbound`.
+
+## Required admin settings (DB-stored, editable in-app, env fallback)
+
+| Setting | Where | Used by |
+|---|---|---|
+| Meerkats API base URL, project id, API key (write-only) | Admin → Meerkats.ai integration | every S2S call |
+| Webhook URL + signing secret (write-only) | Events → Webhook settings | event delivery |
+| Per-platform OAuth apps | Connectors (stored in Meerkats, not locally) | BYO OAuth connects |
+| `crm_live_` keys for Meerkats flows | Admin → API keys | external API |
+
+## Security invariants
+
+- The Meerkats API key and webhook secret never reach the browser, logs or git.
+- Secret inputs are write-only (prefix shown, blank = keep).
+- `/connect/callback` holds no secrets and only forwards signed state.
+- Mutating Meerkats calls go through admin-gated, audited routes (`src/server/audit/log.ts`).
+
+## Local dev
+
+- `cp .env.example .env`, `createdb growlexi_crm`, `npm run db:up && npm run db:seed`,
+  `npm run dev -- -p 3400`. `DEV_AUTH_EMAIL=admin@growlexi.local` skips login in dev.
+- Against a local Meerkats: base URL `http://localhost:7000/api/public/v1` with a
+  `mk_test_…` key. OAuth `return_url` / BYO callback use `http://localhost:3400`.

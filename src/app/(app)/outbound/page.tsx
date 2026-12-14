@@ -1,0 +1,131 @@
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { ArrowRight } from "lucide-react";
+import { getServerPrincipal } from "@/server/auth/session";
+import { OutboundQuery } from "@/server/api/schemas";
+import { outboundService } from "@/server/services/outbound.service";
+import { organizationService } from "@/server/services/organization.service";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FieldCard } from "@/components/record/record-parts";
+import { CampaignClientSelect, OutboundFilters } from "@/components/outbound";
+import { platformLabel } from "@/lib/platforms";
+
+export const dynamic = "force-dynamic";
+
+/** A. Outbound Overview — the agency owner's consolidated view across clients and platforms. */
+export default async function OutboundPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const principal = await getServerPrincipal();
+  const q = OutboundQuery.parse(await searchParams);
+  const canAssign = principal.kind === "user" && (principal.user.role === "manager" || principal.user.role === "admin");
+  const [t, format, data, filters, orgs] = await Promise.all([
+    getTranslations("outbound"),
+    getFormatter(),
+    outboundService.overview(q),
+    outboundService.filterOptions(),
+    canAssign ? organizationService.options().then((os) => os.map((o) => ({ id: o.id, label: o.name }))) : Promise.resolve([]),
+  ]);
+  const n = (v: number) => format.number(v);
+  const pct = (num: number, den: number) => (den ? format.number(num / den, { style: "percent", maximumFractionDigits: 1 }) : "—");
+  const d = (s: string) => format.dateTime(new Date(`${s}T00:00:00`), { day: "numeric", month: "short", year: "numeric" });
+  const actionHref = `/action-centre?${new URLSearchParams(Object.fromEntries(Object.entries({ client: q.client, platform: q.platform }).filter(([, v]) => v)) as Record<string, string>)}`;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-h3 font-normal text-ink">{t("title")}</h1>
+          <p className="text-body-sm text-ink-muted">{t("subtitle", { from: d(data.range.from), to: d(data.range.to) })}</p>
+        </div>
+        <Button asChild variant={data.openActions ? "default" : "outline"}>
+          <Link href={actionHref}>
+            {t("actionLink", { count: data.openActions })} <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </div>
+
+      <OutboundFilters clients={filters.clients} platforms={filters.platforms} withRange />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <FieldCard label={t("kpi.delivered")}>
+          <span className="font-serif text-h4">{n(data.totals.delivered)}</span>
+        </FieldCard>
+        <FieldCard label={t("kpi.replies")} caption={t("kpi.replyRate", { rate: pct(data.totals.replies, data.totals.delivered) })}>
+          <span className="font-serif text-h4">{n(data.totals.replies)}</span>
+        </FieldCard>
+        <FieldCard label={t("kpi.positive")} caption={t("kpi.positiveRate", { rate: pct(data.totals.positive, data.totals.replies) })}>
+          <span className="font-serif text-h4">{n(data.totals.positive)}</span>
+        </FieldCard>
+        <FieldCard label={t("kpi.awaiting")} caption={t("kpi.awaitingHelp")} className={data.totals.awaiting ? "border-danger" : undefined}>
+          <Link
+            href={`/action-centre?${new URLSearchParams({ kind: "positive_reply_awaiting", ...(q.client ? { client: q.client } : {}), ...(q.platform ? { platform: q.platform } : {}) })}`}
+            className={`font-serif text-h4 hover:underline ${data.totals.awaiting ? "text-danger" : ""}`}
+          >
+            {n(data.totals.awaiting)}
+          </Link>
+        </FieldCard>
+      </div>
+
+      {data.campaigns.length === 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("emptyTitle")}</CardTitle>
+            <CardDescription>{t("emptyDesc")}</CardDescription>
+          </CardHeader>
+        </Card>
+      ) : (
+        <Card className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("col.client")}</TableHead>
+                <TableHead>{t("col.campaign")}</TableHead>
+                <TableHead>{t("col.platform")}</TableHead>
+                <TableHead className="text-right">{t("col.delivered")}</TableHead>
+                <TableHead className="text-right">{t("col.replies")}</TableHead>
+                <TableHead className="text-right">{t("col.positive")}</TableHead>
+                <TableHead className="text-right">{t("col.replyRate")}</TableHead>
+                <TableHead className="text-right">{t("col.actions")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.campaigns.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell>
+                    {canAssign ? (
+                      <CampaignClientSelect campaignId={c.id} clientId={c.client_id} orgs={orgs} />
+                    ) : c.client_id ? (
+                      <Link className="hover:underline" href={`/organizations/${c.client_id}`}>
+                        {c.client_name}
+                      </Link>
+                    ) : (
+                      <span className="text-ink-muted">{t("unassigned")}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="max-w-72 truncate" title={c.name}>
+                    {c.name}
+                  </TableCell>
+                  <TableCell className="text-ink-muted">{platformLabel(c.platform)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{n(c.delivered)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{n(c.replies)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{n(c.positive)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-ink-muted">{pct(c.replies, c.delivered)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {c.open_actions ? (
+                      <Link className="text-danger hover:underline" href={`/action-centre?campaign=${c.id}`}>
+                        {c.open_actions}
+                      </Link>
+                    ) : (
+                      <span className="text-ink-muted">0</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+}

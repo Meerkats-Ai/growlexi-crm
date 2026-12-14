@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "growlexi-crm",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "dev", "-p", "3400"],
+      "env": { "DATABASE_URL": "postgres://localhost:5432/growlexi_crm" },
+      "port": 3400
+    }
+  ]
+}

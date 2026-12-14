@@ -1,0 +1,309 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark mode follows the GrowLexi theme: data-theme="dark" on <html>
+   (the .dark class keeps working for shadcn compatibility). */
+@custom-variant dark (&:is(.dark *, [data-theme="dark"] *));
+
+/*
+ * GrowLexi theme — values from the GrowLexi Design System
+ * (https://claude.ai/artifact/AXRTBFHVhoJYCAXBNTZi4K, tokens.json), itself from
+ * growlexi.com. Mostly neutral, one lime. Primary action = charcoal pill with a
+ * lime label (7.7:1); lime is a fill, never text on white (1.6:1) — lime words
+ * on light grounds use lime-ink. Pack colors (terracotta, burgundy, olive, navy)
+ * stay for stage tags and charts only.
+ */
+:root,
+[data-theme="light"] {
+  --surface: #ffffff;
+  --surface-warm: #f6f6f3; /* DS surface-muted: sidebar, page bands */
+  --surface-sunken: #f3f3f3;
+  --surface-lime: #fafff0;
+  --ink: #000000;
+  --brand-ink: #333333; /* GrowLexi charcoal */
+  --ink-body: #333333;
+  --ink-muted: #706f6f;
+  --line: #e5e5e0;
+  --line-strong: #8a8a85;
+  --action: #333333;
+  --on-action: #a1dc28;
+  --link: #4a7300;
+  --focus: #4a7300;
+  --on-brand: #ffffff;
+  --lime: #a1dc28;
+  --on-lime: #111111;
+  --lime-tint: #eef8d6;
+  --lime-ink: #4a7300;
+  --charcoal: #333333;
+  --on-charcoal: #ffffff;
+  --olive: #3d4b35;
+  --olive-tint: #e4e8dd;
+  --olive-ink: #3d4b35;
+  --terracotta: #a95a33;
+  --terracotta-tint: #f4e3d8;
+  --terracotta-ink: #8a4624;
+  --burgundy: #7b2d3b;
+  --burgundy-tint: #f1dde0;
+  --burgundy-ink: #7b2d3b;
+  --navy: #1c2541;
+  --navy-tint: #dfe4f0;
+  --navy-ink: #1c2541;
+  --success: #2f6f4e;
+  --success-tint: #e1f0e8;
+  --warning: #8a5a00;
+  --warning-tint: #fbefd2;
+  --danger: #b3261e;
+  --danger-tint: #fbe4e2;
+  --on-danger: #ffffff;
+  --shadow-card: 0 4px 16px 0 rgba(0, 0, 0, 0.08);
+  --shadow-card-hover: 0 8px 24px 0 rgba(0, 0, 0, 0.12);
+}
+
+.dark,
+[data-theme="dark"] {
+  --surface: #121212;
+  --surface-warm: #1b1c1a;
+  --surface-sunken: #262724;
+  --surface-lime: #1d2410;
+  --ink: #f5f5f2;
+  --brand-ink: #f5f5f2;
+  --ink-body: #dcdcd6;
+  --ink-muted: #a3a39e;
+  --line: #2e2f2b;
+  --line-strong: #7a7a76;
+  --action: #a1dc28;
+  --on-action: #111111;
+  --link: #b8e85a;
+  --focus: #a1dc28;
+  --on-brand: #111111;
+  --lime: #a1dc28;
+  --on-lime: #111111;
+  --lime-tint: #22300c;
+  --lime-ink: #b8e85a;
+  --charcoal: #333333;
+  --on-charcoal: #ffffff;
+  --olive: #3d4b35;
+  --olive-tint: #232b1f;
+  --olive-ink: #c5d3b7;
+  --terracotta: #a95a33;
+  --terracotta-tint: #33221a;
+  --terracotta-ink: #f0c3a8;
+  --burgundy: #7b2d3b;
+  --burgundy-tint: #31181d;
+  --burgundy-ink: #efb9c2;
+  --navy: #1c2541;
+  --navy-tint: #1a2036;
+  --navy-ink: #b8c6ec;
+  --success: #7fd0a3;
+  --success-tint: #16261d;
+  --warning: #f2c36b;
+  --warning-tint: #2b2210;
+  --danger: #ff9a92;
+  --danger-tint: #331614;
+  --on-danger: #2b0a08;
+  --shadow-card: 0 4px 16px 0 rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 8px 24px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* shadcn semantic variables, mapped onto the theme tokens. */
+:root,
+.dark,
+[data-theme] {
+  --background: var(--surface);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--action);
+  --primary-foreground: var(--on-action);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-warm);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--surface-sunken);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--focus);
+  --chart-1: var(--lime-ink);
+  --chart-2: var(--terracotta);
+  --chart-3: var(--burgundy);
+  --chart-4: var(--olive);
+  --chart-5: var(--line-strong);
+  --radius: 8px;
+  --sidebar: var(--surface-warm);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--action);
+  --sidebar-primary-foreground: var(--on-action);
+  --sidebar-accent: var(--surface-sunken);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--focus);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-poppins), "Poppins", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* GrowLexi has no serif: headings and big numbers use Poppins semibold (see .font-serif below). */
+  --font-serif: var(--font-poppins), "Poppins", -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-serif);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Theme tokens as utilities: bg-surface-warm, text-ink-muted, border-line … */
+  --color-surface: var(--surface);
+  --color-surface-warm: var(--surface-warm);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-brand-ink: var(--brand-ink);
+  --color-ink-body: var(--ink-body);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-link: var(--link);
+  --color-focus: var(--focus);
+  --color-on-brand: var(--on-brand);
+  --color-surface-lime: var(--surface-lime);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-lime-tint: var(--lime-tint);
+  --color-lime-ink: var(--lime-ink);
+  --color-charcoal: var(--charcoal);
+  --color-on-charcoal: var(--on-charcoal);
+  --color-olive: var(--olive);
+  --color-olive-tint: var(--olive-tint);
+  --color-olive-ink: var(--olive-ink);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-tint: var(--terracotta-tint);
+  --color-terracotta-ink: var(--terracotta-ink);
+  --color-burgundy: var(--burgundy);
+  --color-burgundy-tint: var(--burgundy-tint);
+  --color-burgundy-ink: var(--burgundy-ink);
+  --color-navy: var(--navy);
+  --color-navy-tint: var(--navy-tint);
+  --color-navy-ink: var(--navy-ink);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-on-danger: var(--on-danger);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-card-hover: var(--shadow-card-hover);
+
+  /* Radius: inputs/menus 8px (rounded-lg), cards/tables/dialogs 12px (rounded-xl),
+     buttons/badges/switches pill (rounded-full). */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 9999px;
+
+  --container-page: 1200px;
+}
+
+/* Type scale — text-display … text-caption. Serif styles are weight 400 only. */
+@theme {
+  --text-display: 64px;
+  --text-display--line-height: 64px;
+  --text-display--letter-spacing: -0.64px;
+  --text-h1: 54px;
+  --text-h1--line-height: 54px;
+  --text-h1--letter-spacing: -0.54px;
+  --text-h2: 36px;
+  --text-h2--line-height: 41px;
+  --text-h3: 24px;
+  --text-h3--line-height: 30px;
+  --text-h3--letter-spacing: -0.24px;
+  --text-h4: 20px;
+  --text-h4--line-height: 28px;
+  --text-h4--letter-spacing: -0.2px;
+  --text-lead: 18px;
+  --text-lead--line-height: 26px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 500;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--letter-spacing: 0.12px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-ink-body;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-ink;
+  }
+  a:not([class]) {
+    @apply text-link underline-offset-4 hover:underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Headings and KPI numbers keep their `font-serif … font-normal` classes from the
+   shared CRM; in GrowLexi they render as Poppins semibold, tightened a little.
+   Unlayered, so it wins over Tailwind's layered font-normal utility. */
+.font-serif {
+  font-weight: 500; /* DS headings: 500; section titles 600 */
+  letter-spacing: -0.015em;
+}
